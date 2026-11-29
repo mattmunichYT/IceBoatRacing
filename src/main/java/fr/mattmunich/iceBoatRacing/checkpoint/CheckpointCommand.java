@@ -779,6 +779,7 @@ public class CheckpointCommand {
                 .clickEvent(ClickEvent.runCommand("/checkpoint autotrace confirm"));
 
         return header
+                .append(c("\n")).append(c(getStringMessage("checkpoint.autotrace.config.panel.hint")))
                 .append(c("\n")).append(spacingLine)
                 .append(c("\n")).append(widthLine)
                 .append(c("\n")).append(heightLine)

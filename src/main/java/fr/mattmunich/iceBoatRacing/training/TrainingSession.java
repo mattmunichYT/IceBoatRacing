@@ -315,6 +315,7 @@ public class TrainingSession {
     public void crossSector(Checkpoint cp, long now) {
         if (!started || lapTime <= 0) return;
         long sectorTime = now - lapTime;
+        statsManager.recordTrainingSector(player.getUniqueId(), race.getName(), cp.getSectorID(), sectorTime);
         player.sendMessage(getMessage("race.onCrossSector", formatArguments(
                 "player", player.getName(),
                 "ID", cp.getSectorID(),

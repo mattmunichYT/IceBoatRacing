@@ -99,10 +99,10 @@ checkpoint:
     "
 
     usageStart: "§cUtilisation : /checkpoint autotrace start <nomCourse> [espacement] [largeur] [hauteur] [loop|noloop]"
-    started: "§aEnregistrement démarré pour la course §f%race%§a. Fais le tour complet du circuit en bateau ou à pied.\n§8ℹ L'enregistrement s'arrête automatiquement une fois de retour près du point de départ, ou fais §f/checkpoint autotrace stop §8manuellement."
+    started: "§aEnregistrement démarré pour la course §f%race%§a. Fais un tour complet en bateau ou à pied, en suivant le circuit depuis le départ.\n§8ℹ L'enregistrement s'arrête automatiquement près du départ. Pour l'arrêter avant, fais §f/checkpoint autotrace stop§8. Prévisualise ensuite et accepte pour sauvegarder."
     noSession: "§cTu n'as pas de session d'auto-traçage active."
     notEnoughPoints: "§cPas assez de points enregistrés pour générer des checkpoints. Réessaie."
-    stopped: "§aEnregistrement arrêté. §f%count% §acheckpoints générés.\n§8ℹ Fais §f/checkpoint autotrace sector §8pour marquer des secteurs, /checkpoint autotrace resize/delete pour modifier les checkpoints ou §f/checkpoint autotrace accept §8pour sauvegarder."
+    stopped: "§aEnregistrement arrêté. §f%count% §acheckpoints générés.\n§8ℹ Fais §f/checkpoint autotrace preview §8pour afficher/masquer l'aperçu. Tu peux marquer des secteurs ou redimensionner/supprimer des checkpoints, puis faire §f/checkpoint autotrace accept §8pour sauvegarder le circuit."
     loopClosed: "§aBoucle fermée — enregistrement arrêté automatiquement. §f%count% §acheckpoints générés."
     noPreview: "§cAucun checkpoint généré à prévisualiser.\n§8ℹ Fais start puis stop d'abord."
     previewOn: "§aAperçu activé §7— relance la commande pour le désactiver."
@@ -123,6 +123,7 @@ checkpoint:
     config:
       panel:
         header: "§b§lParamètres d'auto-traçage §7— §3%race%"
+        hint: "§8Modifie les réglages si besoin, puis démarre l'enregistrement."
         spacing: "§7Espacement : §f%value% blocs"
         width: "§7Largeur : §f%value% blocs"
         height: "§7Hauteur : §f%value% blocs"
@@ -329,11 +330,15 @@ race:
       message: "§bCommencez par entrer le nom de la course ci-dessous (dans le chat)."
       completed: "§bLe nom de la course a été défini à §3%name%"
       alreadyExists: "§cUne course avec le même nom existe déjà, veuillez choisir un autre nom."
+      feedback:
+        actionBar: "§eEntrez le nom de la course dans le chat · annuler pour arrêter"
     2:
       title: "§3Nombre de tours"
       subtitle: "§bEntrez le §3nombre§b dans le chat"
       message: "§bEntrez le nombre de §3tours§b à §3compléter§b pour §3terminer§b la course (dans le chat)."
       completed: "§bLe §3nombre de tours§b de la course a été défini à §3%lapCount%"
+      feedback:
+        actionBar: "§eEntrez le nombre de tours dans le chat · annuler pour arrêter"
 
     #Define the track?
     3:
@@ -342,12 +347,16 @@ race:
       message: "§bVoulez-vous définir le circuit de la course ? 
       \n-> Entrez §3%start%§b pour commencer ou §3%later%§b pour configurer cela plus tard.
       \n§8§oℹ Celui-ci sera utilisé pour mettre a jour le score en direct des participants. Vous pouvez toujours faire cela plus tard!"
+      feedback:
+        actionBar: "§eChoisissez %start% pour définir le circuit ou %later% pour passer"
 
     #Track definition process
     4:
       title: "§3Définition du circuit"
       subtitle: "§bPositionnez-vous au départ"
-      message: "§bPositionnez-vous sur la ligne de départ et ajustez les paramètres ci-dessous si besoin, puis entrez cliquez sur §3Démarrer l'enregistrement§b."
+      message: "§bPositionnez-vous sur la ligne de départ. Vérifiez l'espacement, la largeur, la hauteur et l'option de boucle, puis cliquez sur §3Démarrer l'enregistrement§b. Faites un tour complet ; l'enregistrement s'arrête près du départ. Prévisualisez le résultat, modifiez-le si besoin, puis acceptez pour sauvegarder."
+      feedback:
+        actionBar: "§eCircuit en cours · suivez les dernières instructions du chat"
       done:
         title: "§2Terminé"
         subtitle: "§aCircuit sauvegardé!"
@@ -355,18 +364,19 @@ race:
       title: "§3Voitures?"
       subtitle: "§bDéfinir les voitures ?"
       message: "§bSouhaitez-vous définir les voitures des participants? \n-> Entrez §3%start%§b pour commencer ou §3%later%§b pour configurer cela plus tard.\n§8§oℹ︎ Celles-ci seront automatiquement placées lorsque la course commencera, et leurs passagers téléportés dedans. Vous pouvez toujours faire cela plus tard!"
+      feedback:
+        actionBar: "§eChoisissez %start% pour créer les voitures ou %later% pour passer"
     6:
       title: "§3Création voitures"
       subtitle: "§bLa création va commencer..."
       message: "§bLe processus de création des voitures va commencer...\n§8§oℹEnvoyez %done% pour sauvergarder lorsque vous avez terminé."
-      carCreation:
-        done: "sauvegarder"
       feedback:
-        endInstructions:
-          actionBar: "§aEnvoyez %done% pour terminer la création"
+        actionBar: "§aCréez chaque voiture, puis envoyez %done% pour terminer"
         done:
           title: "§2Terminé"
           subtitle: "§aVoitures sauvegardés!"
+      carCreation:
+        done: "sauvegarder"
 
     done:
       title: "§3Course sauvegardée !"

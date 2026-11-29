@@ -100,10 +100,10 @@ checkpoint:
     "
 
     usageStart: "§cUsage: /checkpoint autotrace start <raceName> [spacing] [width] [height] [loop|noloop]"
-    started: "§aRecording started for race §f%race%§a. Ride or walk the full lap of the track.\n§8ℹ Recording stops automatically once you return near the starting point, or run §f/checkpoint autotrace stop §8manually."
+    started: "§aRecording started for race §f%race%§a. Ride or walk one complete lap, following the track from the start.\n§8ℹ Recording stops automatically when you return near the start. To stop sooner, run §f/checkpoint autotrace stop§8. Then preview and accept to save."
     noSession: "§cYou don't have an active auto-trace session."
     notEnoughPoints: "§cNot enough points recorded to generate checkpoints. Try again."
-    stopped: "§aRecording stopped. §f%count% §acheckpoints generated.\n§8ℹ Run §f/checkpoint autotrace sector §8to mark sectors, /checkpoint autotrace resize/delete to edit checkpoints, or §f/checkpoint autotrace accept §8to save."
+    stopped: "§aRecording stopped. §f%count% §acheckpoints generated.\n§8ℹ Run §f/checkpoint autotrace preview §8to toggle the preview. Optionally mark sectors or resize/delete checkpoints, then run §f/checkpoint autotrace accept §8to save the track."
     loopClosed: "§aLoop closed — recording stopped automatically. §f%count% §acheckpoints generated."
     noPreview: "§cNo generated checkpoints to preview.\n§8ℹ Run start then stop first."
     previewOn: "§aPreview enabled §7— run the command again to disable it."
@@ -124,6 +124,7 @@ checkpoint:
     config:
       panel:
         header: "§b§lAuto-trace settings §7— §3%race%"
+        hint: "§8Set options if needed, then click Start recording."
         spacing: "§7Spacing: §f%value% blocks"
         width: "§7Width: §f%value% blocks"
         height: "§7Height: §f%value% blocks"
@@ -330,11 +331,15 @@ race:
       message: "§bStart by entering the race name below (in chat)."
       completed: "§bThe race name has been set to §3%name%"
       alreadyExists: "§cA race with the same name already exists, please choose another name."
+      feedback:
+        actionBar: "§eEnter the race name in chat · cancel to stop"
     2:
       title: "§3Lap count"
       subtitle: "§bEnter the §3number§b in chat"
       message: "§bEnter the number of §3laps§b to §3complete§b to §3finish§b the race (in chat)."
       completed: "§bThe race's §3lap count§b has been set to §3%lapCount%"
+      feedback:
+        actionBar: "§eEnter the number of laps in chat · cancel to stop"
 
     #Define the track?
     3:
@@ -343,12 +348,16 @@ race:
       message: "§bDo you want to define the race track? 
       \n-> Enter §3%start%§b to start or §3%later%§b to configure this later.
       \n§8§oℹ This will be used to update participants' live scores. You can always do this later!"
+      feedback:
+        actionBar: "§eChoose %start% to define the track or %later% to skip"
 
     #Track definition process
     4:
       title: "§3Track definition"
       subtitle: "§bStand at the start"
-      message: "§bStand on the starting line and adjust the parameters below if needed, then click §3Start recording§b."
+      message: "§bStand on the starting line. Review spacing, width, height, and loop settings, then click §3Start recording§b. Ride one complete lap; the recording stops near the start. Preview the result, make optional edits, then accept to save."
+      feedback:
+        actionBar: "§eTrack setup active · follow the latest chat instructions"
       done:
         title: "§2Done"
         subtitle: "§aTrack saved!"
@@ -356,18 +365,19 @@ race:
       title: "§3Cars?"
       subtitle: "§bDefine the cars?"
       message: "§bWould you like to define the participants' cars? \n-> Enter §3%start%§b to start or §3%later%§b to configure this later.\n§8§oℹ These will be automatically placed when the race starts, and their passengers teleported into them. You can always do this later!"
+      feedback:
+        actionBar: "§eChoose %start% to create cars or %later% to skip"
     6:
       title: "§3Car creation"
       subtitle: "§bCreation is about to begin..."
       message: "§bThe car creation process is about to begin...\n§8§oℹSend %done% to save when you're finished."
-      carCreation:
-        done: "save"
       feedback:
-        endInstructions:
-          actionBar: "§aSend %done% to finish creation"
+        actionBar: "§aCreate each car, then send %done% to finish"
         done:
           title: "§2Done"
           subtitle: "§aCars saved!"
+      carCreation:
+        done: "save"
 
     done:
       title: "§3Race saved!"

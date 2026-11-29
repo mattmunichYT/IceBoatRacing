@@ -136,6 +136,13 @@ public class StatsManager {
         markDirty(uuid);
     }
 
+    /** Records a training sector split without changing official race stats. */
+    public void recordTrainingSector(UUID uuid, String raceName, int sectorId, long timeMs) {
+        PlayerRaceStats stats = getOrCreate(uuid, raceName, SessionType.TRAINING);
+        stats.recordSectorTime(sectorId, timeMs);
+        markDirty(uuid);
+    }
+
     /**
      * Resets statistics for a player on a specific race (or all races if null).
      *

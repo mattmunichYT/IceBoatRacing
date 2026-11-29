@@ -9,6 +9,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -56,6 +57,8 @@ public class RaceCreator implements Listener {
      */
     public static final Map<Player, Integer> creatingRace = new HashMap<>();
 
+    private final Map<Player, BukkitTask> instructionTasks = new HashMap<>();
+
     //Saved data during the process
     /**
      * Saves the name of the race during the creation process
@@ -95,6 +98,7 @@ public class RaceCreator implements Listener {
         );
         p.showTitle(title);
         p.sendMessage(getMessage("race.create.1.message"));
+        showLiveInstruction(p, 1);
     }
 
     @EventHandler
@@ -152,6 +156,7 @@ public class RaceCreator implements Listener {
         );
         p.showTitle(title);
         p.sendMessage(getMessage("race.create.2.message"));
+        showLiveInstruction(p, 2);
     }
 
     @EventHandler
@@ -205,6 +210,7 @@ public class RaceCreator implements Listener {
                 "start", getStringMessage("race.create.start"),
                 "later", getStringMessage("race.create.later")
         )));
+        showLiveInstruction(p, 3);
     }
 
     @EventHandler
@@ -254,6 +260,7 @@ public class RaceCreator implements Listener {
         );
         p.showTitle(title);
         p.sendMessage(getMessage(basePath + "message"));
+        showLiveInstruction(p, 4);
         Bukkit.getScheduler().runTask(main, () -> p.performCommand("checkpoint autotrace start " + tempRace.get(p).getName() + " --create"));
     }
 
@@ -292,7 +299,7 @@ public class RaceCreator implements Listener {
     //              STEP 5
     // --------------------------------
 
-    private static void showStep5(Player p) {
+    private void showStep5(Player p) {
         String basePath = "race.create.5.";
         Title title = Title.title(
                 getMessage(basePath + "title"),
@@ -303,6 +310,7 @@ public class RaceCreator implements Listener {
                 "start", getStringMessage("race.create.start"),
                 "later", getStringMessage("race.create.later")
         )));
+        showLiveInstruction(p, 5);
     }
 
 
@@ -358,13 +366,7 @@ public class RaceCreator implements Listener {
 
         definingCars.put(p, tempRace.get(p).getName());
         Bukkit.getScheduler().runTaskLater(main, () -> carCreator.createCar(p) ,40L);
-        Bukkit.getScheduler().runTaskTimer(main, task -> {
-            if(!definingCars.containsKey(p)) task.cancel();
-
-            p.sendActionBar(getMessage("race.create.6.feedback.endInstructions.actionBar", formatArguments(
-                    "done", getStringMessage("race.create.6.carCreation.done")
-            )));
-        } ,100L, 40L);
+        showLiveInstruction(p, 6);
     }
 
     @EventHandler
@@ -397,6 +399,7 @@ public class RaceCreator implements Listener {
     // --------------------------------
 
     private void endRaceCreation(Player p) {
+        stopLiveInstruction(p);
         creatingRace.remove(p);
         tempRace.remove(p);
 
@@ -451,6 +454,7 @@ public class RaceCreator implements Listener {
     }
 
     private void cancelCleanUp(Player p) {
+        stopLiveInstruction(p);
         Race race = tempRace.get(p);
         creatingRace.remove(p);
         tempRace.remove(p);
@@ -466,5 +470,28 @@ public class RaceCreator implements Listener {
             p.sendMessage(getMessage("race.create.cancelled"));
             confirmRaceCancel.remove(p);
         });
+    }
+
+    private void showLiveInstruction(Player player, int expectedStep) {
+        stopLiveInstruction(player);
+        String key = "race.create." + expectedStep + ".feedback.actionBar";
+        BukkitTask task = Bukkit.getScheduler().runTaskTimer(main, () -> {
+            if (!player.isOnline() || !Integer.valueOf(expectedStep).equals(creatingRace.get(player))) {
+                stopLiveInstruction(player);
+                return;
+            }
+
+            player.sendActionBar(getMessage(key, formatArguments(
+                    "done", getStringMessage("race.create.6.carCreation.done"),
+                    "start", getStringMessage("race.create.start"),
+                    "later", getStringMessage("race.create.later")
+            )));
+        }, 40L, 100L);
+        instructionTasks.put(player, task);
+    }
+
+    private void stopLiveInstruction(Player player) {
+        BukkitTask task = instructionTasks.remove(player);
+        if (task != null) task.cancel();
     }
 }
