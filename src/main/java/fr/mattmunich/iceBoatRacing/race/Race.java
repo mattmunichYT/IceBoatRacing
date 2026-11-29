@@ -30,6 +30,7 @@ public class Race {
     float startRotation = 0;
     int lapCount = 10;
     int requiredPitStops = 0;
+    boolean trainingEnabled = true;
 
     final List<Checkpoint> checkpoints = new ArrayList<>();
     final List<Car> cars = new ArrayList<>();
@@ -95,6 +96,7 @@ public class Race {
             config.set("lapCount", lapCount);
             config.set("requiredPitStops", requiredPitStops);
             config.set("startRotation", startRotation);
+            config.set("training.enabled", trainingEnabled);
 
             Lights l = getLights();
             if (l != null && l.enabled()) {
@@ -171,6 +173,14 @@ public class Race {
     }
     public void setLapCount(int lapCount) {
         this.lapCount = Math.max(lapCount, 1);
+    }
+
+    public boolean isTrainingEnabled() {
+        return trainingEnabled;
+    }
+
+    public void setTrainingEnabled(boolean trainingEnabled) {
+        this.trainingEnabled = trainingEnabled;
     }
 
     //Pit stops

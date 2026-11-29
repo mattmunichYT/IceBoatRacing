@@ -71,7 +71,12 @@ public class GhostReplay {
             ghostBoat.teleport(loc);
             // Spawn subtle ghost trail particles around the ghost boat
             if (elapsedMs % 100 < 75) {
-                world.spawnParticle(Particle.END_ROD, loc.clone().add(0, 0.3, 0), 1, 0.1, 0.05, 0.1, 0.01);
+                Location particleLocation = loc.clone().add(0, 0.3, 0);
+                for (Player viewer : Bukkit.getOnlinePlayers()) {
+                    if (viewer.getWorld() != world || (!viewer.getUniqueId().equals(player.getUniqueId())
+                            && !main.getTrainingManager().isSessionVisibleTo(viewer, player.getUniqueId()))) continue;
+                    viewer.spawnParticle(Particle.END_ROD, particleLocation, 1, 0.1, 0.05, 0.1, 0.01);
+                }
             }
         }
     }
@@ -104,7 +109,8 @@ public class GhostReplay {
     public void hideFromOthers() {
         if (ghostBoat == null || !ghostBoat.isValid()) return;
         for (Player online : Bukkit.getOnlinePlayers()) {
-            if (!online.getUniqueId().equals(player.getUniqueId())) {
+            if (!online.getUniqueId().equals(player.getUniqueId())
+                    && !main.getTrainingManager().isSessionVisibleTo(online, player.getUniqueId())) {
                 online.hideEntity(main, ghostBoat);
             }
         }
@@ -114,7 +120,8 @@ public class GhostReplay {
      * Hides the ghost entity from a specific player (e.g. upon player join).
      */
     public void hideFrom(Player other) {
-        if (ghostBoat != null && ghostBoat.isValid() && !other.getUniqueId().equals(player.getUniqueId())) {
+        if (ghostBoat != null && ghostBoat.isValid() && !other.getUniqueId().equals(player.getUniqueId())
+                && !main.getTrainingManager().isSessionVisibleTo(other, player.getUniqueId())) {
             other.hideEntity(main, ghostBoat);
         }
     }

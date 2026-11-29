@@ -132,19 +132,20 @@ public class RaceListener implements Listener {
     /**
      * Finds the checkpoint a racer has to cross next: the one with the smallest ID greater than
      * {@code afterId}. Looking up by "smallest bigger ID" (instead of {@code afterId + 1}) keeps
-     * working when IDs have gaps from removed checkpoints, and past the last checkpoint it wraps
-     * around to the start/finish line so the lap can actually be closed.
-     * @return the next checkpoint, or null if the race has no checkpoints / no start/finish line
+     * working when IDs have gaps from removed checkpoints. Loop courses wrap to the start/finish
+     * line; point-to-point courses stop after their explicit FINISH checkpoint.
+     * @return the next checkpoint, or null if the route has ended / no usable checkpoints exist
      */
     public static Checkpoint checkpointAfter(Race race, int afterId) {
         Checkpoint next = null;
         Checkpoint first = null;
+        boolean hasFinish = false;
         for (Checkpoint cp : race.getCheckpoints()) {
             if (first == null || cp.getId() < first.getId()) first = cp;
             if (cp.getId() > afterId && (next == null || cp.getId() < next.getId())) next = cp;
         }
         if (next != null) return next;
-        return first != null && first.getType() == Checkpoint.Type.START_FINISH ? first : null;
+        return !hasFinish && first != null && first.getType() == Checkpoint.Type.START_FINISH ? first : null;
     }
 
     public static int firstCheckpointId(Race race) {
