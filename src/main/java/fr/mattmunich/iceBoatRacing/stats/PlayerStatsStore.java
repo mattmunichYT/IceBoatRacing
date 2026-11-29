@@ -158,6 +158,10 @@ public class PlayerStatsStore {
         config.set(path + ".totalLapTimeMs",   s.getTotalLapTimeMs());
         config.set(path + ".fastestRaceMs",    s.getRawFastestRaceMs());
 
+        for (Map.Entry<Integer, Long> entry : s.getBestSectorTimesMs().entrySet()) {
+            config.set(path + ".bestSectorTimesMs." + entry.getKey(), entry.getValue());
+        }
+
         for (int i = 0; i < s.getLapHistory().size(); i++) {
             LapRecord r = s.getLapHistory().get(i);
             String base = path + ".lapHistory." + i;
@@ -180,6 +184,17 @@ public class PlayerStatsStore {
         s.setPersonalBestLapMs(section.getLong("personalBestLapMs", Long.MAX_VALUE));
         s.setTotalLapTimeMs(section.getLong("totalLapTimeMs", 0));
         s.setFastestRaceMs(section.getLong("fastestRaceMs", Long.MAX_VALUE));
+
+        ConfigurationSection sectorsSection = section.getConfigurationSection("bestSectorTimesMs");
+        if (sectorsSection != null) {
+            for (String sectorId : sectorsSection.getKeys(false)) {
+                try {
+                    s.setBestSectorTimeMs(Integer.parseInt(sectorId), sectorsSection.getLong(sectorId));
+                } catch (NumberFormatException e) {
+                    warn("Skipping invalid sector ID " + sectorId + " for race " + raceKey);
+                }
+            }
+        }
 
         // Lap history
         ConfigurationSection histSection = section.getConfigurationSection("lapHistory");

@@ -237,13 +237,17 @@ public class RaceListener implements Listener {
         liveScoreManager.updateRacer(racer);
     }
 
-    private static void crossSector(Racer racer, Checkpoint nextCheckpoint, long now, Player player) {
+    private void crossSector(Racer racer, Checkpoint nextCheckpoint, long now, Player player) {
+        long splitTime = now - racer.lapTime;
         racer.addSectorTime(nextCheckpoint.getSectorID(), now, racer.lapTime);
+        if (statsManager != null && player != null) {
+            statsManager.recordOfficialSector(player.getUniqueId(), racer.race.getName(), nextCheckpoint.getSectorID(), splitTime);
+        }
         Bukkit.broadcast(getMessage("race.onCrossSector",
                 formatArguments(
                         "player", l(player.displayName()),
                         "ID", String.valueOf(nextCheckpoint.getSectorID()),
-                        "time", formatTime(now - racer.lapTime)
+                        "time", formatTime(splitTime)
                 )
         ));
     }

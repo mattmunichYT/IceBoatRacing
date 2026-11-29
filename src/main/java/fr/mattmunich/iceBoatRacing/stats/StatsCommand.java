@@ -183,6 +183,10 @@ public class StatsCommand {
                     formatArguments("time", avg.isPresent() ? formatTime(avg.getAsLong()) : "N/A")));
             sender.sendMessage(getMessage("race.stats.fastestRace",
                     formatArguments("time", fastest.isPresent() ? formatTime(fastest.getAsLong()) : "N/A")));
+            for (Map.Entry<Integer, Long> sector : stats.getBestSectorTimesMs().entrySet()) {
+                sender.sendMessage(getMessage("race.stats.bestSector",
+                        formatArguments("sector", sector.getKey(), "time", formatTime(sector.getValue()))));
+            }
         }
 
         if (trainingStats != null && trainingLaps > 0) {

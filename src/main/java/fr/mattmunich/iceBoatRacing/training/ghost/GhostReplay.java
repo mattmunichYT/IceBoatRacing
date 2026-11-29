@@ -9,6 +9,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Boat;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.scoreboard.Team;
 
 /**
  * Handles the in-world visual representation and playback of a ghost boat for a single training session.
@@ -78,8 +79,17 @@ public class GhostReplay {
     private void spawn(Location loc) {
         ghostBoat = (Boat) world.spawnEntity(loc, EntityType.OAK_BOAT);
         ghostBoat.setGravity(false);
+        ghostBoat.setNoPhysics(true);
         ghostBoat.setInvulnerable(true);
         ghostBoat.setGlowing(true);
+
+        // The server collision event cannot prevent the trainee's client from
+        // predicting a boat collision. Put the ghost on the trainee's private
+        // no-collision team so the client applies the same rule.
+        Team trainingTeam = player.getScoreboard().getTeam("ibr_training");
+        if (trainingTeam != null) {
+            trainingTeam.addEntity(ghostBoat);
+        }
 
         ghostBoat.customName(MiniMessage.miniMessage().deserialize("<gradient:#8DABF3:#10CA9A><b>GHOST</b></gradient> <gray>(PB)</gray>"));
         ghostBoat.setCustomNameVisible(true);

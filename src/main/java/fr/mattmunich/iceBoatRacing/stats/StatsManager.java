@@ -129,6 +129,13 @@ public class StatsManager {
         markDirty(uuid);
     }
 
+    /** Records an official sector split for a player and race. */
+    public void recordOfficialSector(UUID uuid, String raceName, int sectorId, long timeMs) {
+        PlayerRaceStats stats = getOrCreate(uuid, raceName, SessionType.OFFICIAL);
+        stats.recordSectorTime(sectorId, timeMs);
+        markDirty(uuid);
+    }
+
     /**
      * Resets statistics for a player on a specific race (or all races if null).
      *

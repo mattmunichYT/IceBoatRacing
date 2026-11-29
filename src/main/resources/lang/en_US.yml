@@ -305,6 +305,7 @@ race:
     personalBest: "§bPersonal best lap: §a%time%"
     averageLap: "§bAverage lap: §3%time%"
     fastestRace: "§bFastest race: §a%time%"
+    bestSector: "§bBest sector %sector%: §a%time%"
     trainingLaps: "§bTraining laps: §3%count%"
     trainingPB: "§bTraining best lap: §a%time%"
     trainingAverage: "§bTraining average: §3%time%"

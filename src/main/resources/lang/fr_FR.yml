@@ -304,6 +304,7 @@ race:
     personalBest: "§bMeilleur tour personnel : §a%time%"
     averageLap: "§bTour moyen : §3%time%"
     fastestRace: "§bCourse la plus rapide : §a%time%"
+    bestSector: "§bMeilleur temps au secteur %sector% : §a%time%"
     trainingLaps: "§bTours d'entraînement : §3%count%"
     trainingPB: "§bMeilleur tour entraînement : §a%time%"
     trainingAverage: "§bTour moyen entraînement : §3%time%"

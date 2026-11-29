@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.OptionalLong;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * In-memory statistics for a single player on a single race, for a single {@link SessionType}.
@@ -41,6 +43,9 @@ public class PlayerRaceStats {
     /** Bounded lap history (most-recent first after each insertion). */
     private final List<LapRecord> lapHistory = new ArrayList<>();
 
+    /** Best recorded split time for each sector ID. */
+    private final Map<Integer, Long> bestSectorTimesMs = new TreeMap<>();
+
     // -------------------------------------------------------------------------
 
     public PlayerRaceStats() {
@@ -63,6 +68,7 @@ public class PlayerRaceStats {
         snapshot.totalLapTimeMs = this.totalLapTimeMs;
         snapshot.fastestRaceMs = this.fastestRaceMs;
         snapshot.lapHistory.addAll(this.lapHistory);
+        snapshot.bestSectorTimesMs.putAll(this.bestSectorTimesMs);
         return snapshot;
     }
 
@@ -103,6 +109,12 @@ public class PlayerRaceStats {
         if (raceTimeMs > 0 && raceTimeMs < fastestRaceMs) {
             fastestRaceMs = raceTimeMs;
         }
+    }
+
+    /** Records a sector split when it improves that sector's personal best. */
+    public void recordSectorTime(int sectorId, long timeMs) {
+        if (timeMs <= 0) return;
+        bestSectorTimesMs.merge(sectorId, timeMs, Math::min);
     }
 
     // -------------------------------------------------------------------------
@@ -151,6 +163,11 @@ public class PlayerRaceStats {
      */
     public OptionalLong getFastestRaceMs() {
         return completedRaces == 0 ? OptionalLong.empty() : OptionalLong.of(fastestRaceMs);
+    }
+
+    /** Best split for each sector, ordered by sector ID. */
+    public Map<Integer, Long> getBestSectorTimesMs() {
+        return Collections.unmodifiableMap(bestSectorTimesMs);
     }
 
     /**
@@ -216,5 +233,6 @@ public class PlayerRaceStats {
     void setPersonalBestLapMs(long v) { this.personalBestLapMs = v; }
     void setTotalLapTimeMs(long v)    { this.totalLapTimeMs   = v; }
     void setFastestRaceMs(long v)     { this.fastestRaceMs    = v; }
+    void setBestSectorTimeMs(int sectorId, long timeMs) { bestSectorTimesMs.put(sectorId, timeMs); }
     void addLapHistoryRecord(LapRecord r) { lapHistory.add(r); }
 }
