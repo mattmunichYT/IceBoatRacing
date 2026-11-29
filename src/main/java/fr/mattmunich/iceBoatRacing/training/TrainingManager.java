@@ -17,6 +17,8 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
+import java.io.IOException;
+import java.util.OptionalLong;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -44,6 +46,7 @@ public class TrainingManager {
     private final GhostManager ghostManager;
 
     private final Map<UUID, TrainingSession> activeSessions = new ConcurrentHashMap<>();
+    private final Map<UUID, Set<UUID>> viewerVisibleSessions = new ConcurrentHashMap<>();
 
     public TrainingManager(Main main, RaceManager raceManager, StatsManager statsManager) {
         this.main = main;
@@ -108,6 +111,11 @@ public class TrainingManager {
      * @return True if training started successfully, false otherwise
      */
     public boolean startTraining(Player player, Race race) {
+        if (!race.isTrainingEnabled()) {
+            player.sendMessage(getMessage("race.train.disabled", formatArguments("race", race.getName())));
+            return false;
+        }
+
         if (isTraining(player.getUniqueId())) {
             player.sendMessage(getMessage("race.train.alreadyTraining"));
             return false;
@@ -183,6 +191,104 @@ public class TrainingManager {
         return true;
     }
 
+    /** Updates and persists the training state for one race. Disabling also ends its sessions. */
+    public void setTrainingEnabled(Race race, boolean enabled) {
+        race.setTrainingEnabled(enabled);
+        try {
+            race.saveConfig();
+        } catch (IOException e) {
+            err("Could not save training setting for race " + race.getName(), e);
+        }
+        if (!enabled) endAllTraining(race);
+    }
+
+    /** Ends one player's session only when it belongs to the selected race. */
+    public boolean endTraining(UUID playerId, Race race) {
+        TrainingSession session = activeSessions.get(playerId);
+        if (session == null || session.getRace() != race) return false;
+        Player player = Bukkit.getPlayer(playerId);
+        if (player != null) {
+            leaveTraining(player, true);
+        } else if (activeSessions.remove(playerId, session)) {
+            session.cleanup();
+            clearSessionVisibility(playerId);
+        }
+        return true;
+    }
+
+    /** Ends every active training session associated with one race. */
+    public int endAllTraining(Race race) {
+        List<UUID> playerIds = activeSessions.values().stream()
+                .filter(session -> session.getRace() == race)
+                .map(session -> session.getPlayer().getUniqueId())
+                .toList();
+        int ended = 0;
+        for (UUID playerId : playerIds) {
+            if (endTraining(playerId, race)) ended++;
+        }
+        return ended;
+    }
+
+    public OptionalLong getPersonalBest(UUID playerId, Race race) {
+        return statsManager.getTrainingPersonalBestLap(playerId, race.getName());
+    }
+
+    /** Changes visibility only for the supplied administrator. */
+    public boolean setSessionVisibleTo(Player viewer, UUID playerId, boolean visible) {
+        TrainingSession session = activeSessions.get(playerId);
+        if (session == null || session.getPlayer().getUniqueId().equals(viewer.getUniqueId())) return false;
+
+        Set<UUID> visibleSessions = viewerVisibleSessions.computeIfAbsent(
+                viewer.getUniqueId(), ignored -> ConcurrentHashMap.newKeySet());
+        if (visible) visibleSessions.add(playerId);
+        else visibleSessions.remove(playerId);
+        applyViewerVisibility(viewer, session, visible);
+        if (!visible && visibleSessions.isEmpty()) viewerVisibleSessions.remove(viewer.getUniqueId());
+        return true;
+    }
+
+    public boolean isSessionVisibleTo(Player viewer, UUID playerId) {
+        Set<UUID> visibleSessions = viewerVisibleSessions.get(viewer.getUniqueId());
+        return visibleSessions != null && visibleSessions.contains(playerId);
+    }
+
+    /** Restores normal isolation for every session revealed by this viewer. */
+    public void clearViewerVisibility(UUID viewerId) {
+        Set<UUID> visibleSessions = viewerVisibleSessions.remove(viewerId);
+        if (visibleSessions == null) return;
+        Player viewer = Bukkit.getPlayer(viewerId);
+        if (viewer == null) return;
+        for (UUID playerId : visibleSessions) {
+            TrainingSession session = activeSessions.get(playerId);
+            if (session != null) applyViewerVisibility(viewer, session, false);
+        }
+    }
+
+    private void clearSessionVisibility(UUID playerId) {
+        for (Set<UUID> visibleSessions : viewerVisibleSessions.values()) {
+            visibleSessions.remove(playerId);
+        }
+        viewerVisibleSessions.entrySet().removeIf(entry -> entry.getValue().isEmpty());
+    }
+
+    private void applyViewerVisibility(Player viewer, TrainingSession session, boolean visible) {
+        Player trainee = session.getPlayer();
+        if (!viewer.getUniqueId().equals(trainee.getUniqueId())) {
+            if (visible) viewer.showPlayer(main, trainee);
+            else viewer.hidePlayer(main, trainee);
+        }
+        Boat boat = session.getBoat();
+        if (boat != null && boat.isValid()) {
+            if (visible) viewer.showEntity(main, boat);
+            else viewer.hideEntity(main, boat);
+        }
+        Boat ghostBoat = session.getGhostBoat();
+        if (ghostBoat != null && ghostBoat.isValid()) {
+            if (visible) viewer.showEntity(main, ghostBoat);
+            else viewer.hideEntity(main, ghostBoat);
+        }
+    }
+
     /**
      * Ends the training session for the given player.
      *
@@ -197,6 +303,7 @@ public class TrainingManager {
         }
 
         Race race = session.getRace();
+        clearSessionVisibility(player.getUniqueId());
         session.cleanup();
 
         // Restore isolation
@@ -291,6 +398,12 @@ public class TrainingManager {
 
         // Hide ghost entity from others if already spawned
         session.restartGhostReplay();
+
+        for (Map.Entry<UUID, Set<UUID>> entry : viewerVisibleSessions.entrySet()) {
+            if (!entry.getValue().contains(trainee.getUniqueId())) continue;
+            Player viewer = Bukkit.getPlayer(entry.getKey());
+            if (viewer != null) applyViewerVisibility(viewer, session, true);
+        }
     }
 
     /**
@@ -316,13 +429,17 @@ public class TrainingManager {
             if (session.getPlayer().getUniqueId().equals(joiningPlayer.getUniqueId())) continue;
 
             // Hide training player and their entities from the joining player
-            joiningPlayer.hidePlayer(main, session.getPlayer());
+            if (!isSessionVisibleTo(joiningPlayer, session.getPlayer().getUniqueId())) {
+                joiningPlayer.hidePlayer(main, session.getPlayer());
+            }
             session.getPlayer().hidePlayer(main, joiningPlayer);
 
-            if (session.getBoat() != null && session.getBoat().isValid()) {
+            if (!isSessionVisibleTo(joiningPlayer, session.getPlayer().getUniqueId())
+                    && session.getBoat() != null && session.getBoat().isValid()) {
                 joiningPlayer.hideEntity(main, session.getBoat());
             }
-            if (session.getGhostBoat() != null && session.getGhostBoat().isValid()) {
+            if (!isSessionVisibleTo(joiningPlayer, session.getPlayer().getUniqueId())
+                    && session.getGhostBoat() != null && session.getGhostBoat().isValid()) {
                 joiningPlayer.hideEntity(main, session.getGhostBoat());
             }
         }
@@ -336,6 +453,7 @@ public class TrainingManager {
      * Cleans up all active training sessions (e.g. on server disable / reload).
      */
     public void cleanupAll() {
+        for (UUID viewerId : new ArrayList<>(viewerVisibleSessions.keySet())) clearViewerVisibility(viewerId);
         for (UUID uuid : new ArrayList<>(activeSessions.keySet())) {
             Player p = Bukkit.getPlayer(uuid);
             if (p != null) {

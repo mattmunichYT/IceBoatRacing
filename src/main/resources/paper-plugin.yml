@@ -24,9 +24,14 @@ permissions:
     children:
       iceboatracing.command.*: true
       iceboatracing.train: true
+      iceboatracing.train.manage: true
 
   iceboatracing.train:
     description: The permission to start and participate in individual race training sessions
+    default: op
+
+  iceboatracing.train.manage:
+    description: The permission to manage race training sessions
     default: op
 
   iceboatracing.command.*:

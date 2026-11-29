@@ -81,11 +81,11 @@ checkpoint:
     "on": "§bCheckpoint visibility for race §3%race%§b: §aenabled"
     "off": "§bCheckpoint visibility for race §3%race%§b: §cdisabled"
 
-  #Auto-trace (recording/generation) commands
+  #Automatic ice scanning and checkpoint generation commands
   autotrace:
     help: "§3--------- §b§l/checkpoint autotrace§r §3---------
-    \n§3->§a start <raceName> [spacing] [width] [height] [loop|noloop] §8-§7 Start recording
-    \n§3->§a stop §8-§7 Stop recording
+    \n§3->§a start <raceName> §8-§7 Configure and scan the ice course
+    \n§3->§a stop §8-§7 Stop the scan early and preview it as an open course
     \n§3->§a preview §8-§7 Toggle the preview
     \n§3->§a sector §8-§7 Mark a sector
     \n§7§oℹ Click 2 blocks with the shovel first
@@ -99,16 +99,28 @@ checkpoint:
     \n§3->§a cancel §8-§7 Cancel the session
     "
 
-    usageStart: "§cUsage: /checkpoint autotrace start <raceName> [spacing] [width] [height] [loop|noloop]"
-    started: "§aRecording started for race §f%race%§a. Ride or walk one complete lap, following the track from the start.\n§8ℹ Recording stops automatically when you return near the start. To stop sooner, run §f/checkpoint autotrace stop§8. Then preview and accept to save."
+    usageStart: "§cUsage: /checkpoint autotrace start <raceName>"
+    started: "§aIce scan started for race §f%race%§a. It follows the ice from your current position and facing, loading nearby course chunks as needed. It stops at the start on a loop or at the end of an open course."
     noSession: "§cYou don't have an active auto-trace session."
-    notEnoughPoints: "§cNot enough points recorded to generate checkpoints. Try again."
-    stopped: "§aRecording stopped. §f%count% §acheckpoints generated.\n§8ℹ Run §f/checkpoint autotrace preview §8to toggle the preview. Optionally mark sectors or resize/delete checkpoints, then run §f/checkpoint autotrace accept §8to save the track."
-    loopClosed: "§aLoop closed — recording stopped automatically. §f%count% §acheckpoints generated."
-    noPreview: "§cNo generated checkpoints to preview.\n§8ℹ Run start then stop first."
+    notEnoughPoints: "§cThe scan did not find enough course to create checkpoints. Try again from the start line."
+    stopped: "§aScan stopped. §f%count% §acheckpoints generated.\n§8ℹ Run §f/checkpoint autotrace preview §8to toggle the preview. Optionally mark sectors or resize/delete checkpoints, then run §f/checkpoint autotrace accept §8to save the course."
+    loopClosed: "§aLoop closed — scan stopped automatically. §f%count% §acheckpoints generated."
+    scan:
+      progress: "§bScanning §f%x%, %z% §8(%direction%) §7| §f%distance%§7 blocks §8· §f%count%§7 checkpoints"
+      waiting: "§eWaiting for course chunks near §f%x%, %z% §7| §f%distance%§7 blocks §8· §f%count%§7 checkpoints"
+      loadingChunk: "§eLoading chunk §f%chunkX%, %chunkZ% §7| scan at §f%x%, %z% §8· §f%distance%§7 blocks"
+      cancelAction: "§c[Cancel scan]"
+      completed: "§aIce scan complete. §f%count% §acheckpoints generated. Run §f/checkpoint autotrace preview §8to inspect them, add sectors or edit checkpoints, then accept to save."
+      invalidStart: "§cCouldn't find course ice at your starting position. Stand on the track at the start line, face the direction of travel, and try again."
+      missingContinuation: "§cThe scan couldn't follow the ice any farther. Check for a gap or turn the route preference, then scan again."
+      ambiguousRoute: "§cThe scan found an ice area that is too wide or has multiple possible paths. Check the configured course width and route preference."
+      unloadedChunk: "§cThe scan reached an unloaded chunk. Load the chunks along the course, then scan again."
+      workLimit: "§cThe scan reached its maximum course length. Shorten the scan area or split the course."
+      clearFirst: "§cPoint-to-point scans need a race with no existing checkpoints. Clear them first with §f/checkpoint clearAll <raceName>§c (run twice to confirm). No saved checkpoints were changed."
+    noPreview: "§cNo generated checkpoints to preview.\n§8ℹ Start a scan and wait for it to finish first."
     previewOn: "§aPreview enabled §7— run the command again to disable it."
     previewOff: "§7Preview disabled."
-    noPreviewForSector: "§cNo active preview to add a sector to.\n§8ℹ Run start then stop first."
+    noPreviewForSector: "§cNo active preview to add a sector to.\n§8ℹ Start a scan and wait for it to finish first."
     sectorMarked: "§aSector marked.\n§8ℹ Run §f/checkpoint autotrace preview §8to view it, or mark more sectors."
     sectorFailed: "§cCouldn't place the sector here.\n§8ℹ Try clicking closer to the recorded track."
     resizeFailed: "§cNo checkpoint found near those clicks.\n§8ℹ Try clicking closer to the one you want to resize."
@@ -117,27 +129,31 @@ checkpoint:
     added: "§aCheckpoint added!"
     deleteFailed: "§cNo checkpoint found near you to remove."
     deleted: "§7Checkpoint §f#%position% §7(§f%type%§7) removed from the preview §7(%distance% blocks away)."
-    acceptFailed: "§cNothing to save.\n§8ℹ Generate a preview first (start, then stop)."
+    finishDeleteBlocked: "§cThe point-to-point finish gate is required and can't be deleted. Use §f/checkpoint autotrace resize§c to move or resize it."
+    acceptFailed: "§cNothing to save.\n§8ℹ Complete a scan and generate a preview first."
     accepted: "§aAuto-traced checkpoints saved!"
     cancelled: "§7Auto-trace session cancelled."
-    #Auto-trace settings panel (shown by /checkpoint autotrace start, edited via configure)
+    #Ice-scan settings panel (shown by /checkpoint autotrace start, edited via configure)
     config:
       panel:
-        header: "§b§lAuto-trace settings §7— §3%race%"
-        hint: "§8Set options if needed, then click Start recording."
-        spacing: "§7Spacing: §f%value% blocks"
-        width: "§7Width: §f%value% blocks"
+        header: "§b§lIce scan settings §7— §3%race%"
+        hint: "§8Stand at the start line, face the course, set options, then start the scan."
+        spacing: "§7Checkpoint spacing: §f%value% blocks"
+        width: "§7Expected course width: §f%value% blocks"
         height: "§7Height: §f%value% blocks"
         loopOn: "§7Loop: §aenabled"
         loopOff: "§7Loop: §cdisabled"
+        routeLeft: "§7Fork preference: §aleft"
+        routeRight: "§7Fork preference: §aright"
         edit: "§b[Edit]"
         toggle: "§b[Toggle]"
-        start: "§a§l[Start recording]"
+        start: "§a§l[Start ice scan]"
       defined: "§aSetting §f%param% §aset to §f%value%§a."
       error:
         noneDefined: "§cNo configuration in progress.\n§8ℹ Run §f/checkpoint autotrace start <raceName> §8first."
         invalidNumerical: "§cInvalid numerical value."
-        invalidParam: "§cInvalid parameter. Use §fspacing§c, §fwidth§c, §fheight §cor §floop§c."
+        invalidParam: "§cInvalid parameter. Use §fspacing§c, §fwidth§c, §fheight§c, §floop §cor §froute§c."
+        invalidRoute: "§cInvalid route preference. Choose §fleft §cor §fright§c."
 
   #Alternate route (bypass gate) command
   addAlternate:
@@ -214,6 +230,7 @@ race:
   \n§3->§a train leave §8-§7 Leave training session
   \n§3->§a train restart §8-§7 Restart training session
   \n§3->§a train ghost §8-§7 Toggle ghost replay
+  \n§3->§a train manage <race> §8-§7 Manage race training sessions
   \n§3->§a end [name] §8-§7 End the race
   \n§3->§a delete [name] §8-§7 Delete the race
   \n§3->§a setLapCount [name] <number> §8-§7 Set the lap count
@@ -232,8 +249,50 @@ race:
     notTraining: "§cYou are not currently in a training session."
     inOfficialRace: "§cYou cannot start training while participating in an official race."
     noCars: "§cCannot start training: track §4%race% §chas no cars or starting positions defined."
+    disabled: "§cTraining is disabled for race §4%race%§c."
     ghostEnabled: "§aGhost replay §2enabled§a."
     ghostDisabled: "§cGhost replay §4disabled§a."
+    manage_noPrefix:
+      title: "Training management — %race%"
+      noSessions: "§7No active training sessions"
+      playerTitle: "Training participant"
+      confirmTitle: "Confirm end all training"
+      enabled: "§aTraining enabled"
+      disabled: "§cTraining disabled"
+      toggleTraining: "§7Click to change training availability"
+      enabledNotice: "§aTraining enabled for this race."
+      disabledNotice: "§cTraining disabled; active sessions have been ended."
+      elapsed: "§7Time in session: §f%time%"
+      laps: "§7Laps started: §f%laps%"
+      bestLap: "§7Best lap: §f%time%"
+      none: "N/A"
+      visible: "§aVisible to you"
+      hidden: "§cHidden from you"
+      clickActions: "§eClick to manage this participant"
+      status:
+        preparing: "§eStatus: countdown"
+        racing: "§aStatus: racing"
+        waitingRestart: "§6Status: waiting to restart"
+        waiting: "§7Status: waiting to start"
+      previous: "§ePrevious page"
+      next: "§eNext page"
+      page: "§7Page §f%page%§7/§f%pages%"
+      close: "§cReturn / close"
+      back: "§eBack to participants"
+      endAll: "§cEnd all training"
+      sessionCount: "§7Active sessions: §f%count%"
+      confirmEndAll: "§cEnd all sessions on this race?"
+      confirm: "§aConfirm"
+      cancel: "§cCancel"
+      show: "§aShow this session to you"
+      hide: "§eHide this session from you"
+      endPlayer: "§cEnd participant's training"
+      endPlayerLore: "§7This ends only this participant's session."
+      sessionEnded: "§cThat training session has already ended."
+      cannotToggleSelf: "§cYou cannot change visibility for your own training session."
+      playerEnded: "§aTraining session ended."
+      allEnded: "§aEnded §f%count% §atraining session(s)."
+      decoration: " "
     actionBar:
       withGhost: "§bLap §3%currentLap% §8| §bTime: §3%time% §8| %delta% §8(§7PB: §f%pb%§8)"
       noGhost: "§bLap §3%currentLap% §8| §bTime: §3%time% §8| §7PB: %pb%"

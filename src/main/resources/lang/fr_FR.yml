@@ -80,11 +80,11 @@ checkpoint:
     "on": "§bVisibilité des checkpoints pour la course §3%race%§b: §aactivée"
     "off": "§bVisibilité des checkpoints pour la course §3%race%§b: §cdésactivée"
 
-  #Auto-trace (recording/generation) commands
+  #Commandes d'analyse automatique de la glace et de génération des checkpoints
   autotrace:
     help: "§3--------- §b§l/checkpoint autotrace§r §3---------
-    \n§3->§a start <nomCourse> [espacement] [largeur] [hauteur] [loop|noloop] §8-§7 Démarrer l'enregistrement
-    \n§3->§a stop §8-§7 Arrêter l'enregistrement
+    \n§3->§a start <nomCourse> §8-§7 Configurer et analyser la piste de glace
+    \n§3->§a stop §8-§7 Arrêter l'analyse et prévisualiser un parcours ouvert
     \n§3->§a preview §8-§7 Basculer l'aperçu
     \n§3->§a sector §8-§7 Marquer un secteur
     \n§7§oℹ Clique 2 blocs avec la pelle d'abord
@@ -98,16 +98,28 @@ checkpoint:
     \n§3->§a cancel §8-§7 Annuler la session
     "
 
-    usageStart: "§cUtilisation : /checkpoint autotrace start <nomCourse> [espacement] [largeur] [hauteur] [loop|noloop]"
-    started: "§aEnregistrement démarré pour la course §f%race%§a. Fais un tour complet en bateau ou à pied, en suivant le circuit depuis le départ.\n§8ℹ L'enregistrement s'arrête automatiquement près du départ. Pour l'arrêter avant, fais §f/checkpoint autotrace stop§8. Prévisualise ensuite et accepte pour sauvegarder."
+    usageStart: "§cUtilisation : /checkpoint autotrace start <nomCourse>"
+    started: "§aAnalyse de la glace démarrée pour la course §f%race%§a. Elle suit la glace depuis ta position et la direction où tu regardes, en chargeant les chunks proches si nécessaire. Elle s'arrête au départ pour une boucle ou à la fin d'un parcours ouvert."
     noSession: "§cTu n'as pas de session d'auto-traçage active."
-    notEnoughPoints: "§cPas assez de points enregistrés pour générer des checkpoints. Réessaie."
-    stopped: "§aEnregistrement arrêté. §f%count% §acheckpoints générés.\n§8ℹ Fais §f/checkpoint autotrace preview §8pour afficher/masquer l'aperçu. Tu peux marquer des secteurs ou redimensionner/supprimer des checkpoints, puis faire §f/checkpoint autotrace accept §8pour sauvegarder le circuit."
-    loopClosed: "§aBoucle fermée — enregistrement arrêté automatiquement. §f%count% §acheckpoints générés."
-    noPreview: "§cAucun checkpoint généré à prévisualiser.\n§8ℹ Fais start puis stop d'abord."
+    notEnoughPoints: "§cL'analyse n'a pas trouvé assez de piste pour créer des checkpoints. Réessaie depuis la ligne de départ."
+    stopped: "§aAnalyse arrêtée. §f%count% §acheckpoints générés.\n§8ℹ Fais §f/checkpoint autotrace preview §8pour afficher/masquer l'aperçu. Tu peux marquer des secteurs ou modifier/supprimer des checkpoints, puis faire §f/checkpoint autotrace accept §8pour sauvegarder le circuit."
+    loopClosed: "§aBoucle fermée — analyse terminée automatiquement. §f%count% §acheckpoints générés."
+    scan:
+      progress: "§bAnalyse en §f%x%, %z% §8(%direction%) §7| §f%distance%§7 blocs §8· §f%count%§7 checkpoints"
+      waiting: "§eEn attente des chunks près de §f%x%, %z% §7| §f%distance%§7 blocs §8· §f%count%§7 checkpoints"
+      loadingChunk: "§eChargement du chunk §f%chunkX%, %chunkZ% §7| analyse en §f%x%, %z% §8· §f%distance%§7 blocs"
+      cancelAction: "§c[Annuler l'analyse]"
+      completed: "§aAnalyse de la glace terminée. §f%count% §acheckpoints générés. Fais §f/checkpoint autotrace preview §8pour les vérifier, ajouter des secteurs ou modifier les checkpoints, puis accepte pour sauvegarder."
+      invalidStart: "§cImpossible de trouver de la glace à ta position de départ. Place-toi sur la piste à la ligne de départ, regarde dans le sens de la course et réessaie."
+      missingContinuation: "§cL'analyse n'a pas pu suivre la glace plus loin. Vérifie qu'il n'y a pas de trou ou change la préférence de direction, puis réessaie."
+      ambiguousRoute: "§cL'analyse a trouvé une surface trop large ou plusieurs chemins possibles. Vérifie la largeur du circuit et la préférence de direction."
+      unloadedChunk: "§cL'analyse a atteint un chunk non chargé. Charge les chunks du circuit, puis réessaie."
+      workLimit: "§cL'analyse a atteint la longueur maximale du circuit. Réduis la zone d'analyse ou sépare le circuit."
+      clearFirst: "§cUn parcours de point à point exige une course sans checkpoint existant. Supprime-les d'abord avec §f/checkpoint clearAll <nomCourse>§c (à exécuter deux fois pour confirmer). Aucun checkpoint sauvegardé n'a été modifié."
+    noPreview: "§cAucun checkpoint généré à prévisualiser.\n§8ℹ Démarre une analyse et attends sa fin."
     previewOn: "§aAperçu activé §7— relance la commande pour le désactiver."
     previewOff: "§7Aperçu désactivé."
-    noPreviewForSector: "§cAucun aperçu actif pour y ajouter un secteur.\n§8ℹ Fais start puis stop d'abord."
+    noPreviewForSector: "§cAucun aperçu actif pour y ajouter un secteur.\n§8ℹ Démarre une analyse et attends sa fin."
     sectorMarked: "§aSecteur marqué.\n§8ℹ Fais §f/checkpoint autotrace preview §8pour le voir, ou marque d'autres secteurs."
     sectorFailed: "§cImpossible de placer le secteur ici.\n§8ℹ Essaie de cliquer plus près du tracé enregistré."
     resizeFailed: "§cAucun checkpoint trouvé près de ces clics.\n§8ℹ Essaie de cliquer plus près de celui à redimensionner."
@@ -116,27 +128,31 @@ checkpoint:
     added: "§aCheckpoint ajouté !"
     deleteFailed: "§cAucun checkpoint trouvé près de toi à supprimer."
     deleted: "§7Checkpoint §f#%position% §7(§f%type%§7) retiré de l'aperçu §7(à %distance% blocs)."
-    acceptFailed: "§cRien à sauvegarder.\n§8ℹ Génère d'abord un aperçu (start, puis stop)."
+    finishDeleteBlocked: "§cLa ligne d'arrivée du parcours est obligatoire et ne peut pas être supprimée. Utilise §f/checkpoint autotrace resize§c pour la déplacer ou la redimensionner."
+    acceptFailed: "§cRien à sauvegarder.\n§8ℹ Termine d'abord une analyse pour générer un aperçu."
     accepted: "§aCheckpoints auto-tracés sauvegardés !"
     cancelled: "§7Session d'auto-traçage annulée."
-    #Auto-trace settings panel (shown by /checkpoint autotrace start, edited via configure)
+    #Paramètres d'analyse de glace (affichés par /checkpoint autotrace start, modifiés avec configure)
     config:
       panel:
-        header: "§b§lParamètres d'auto-traçage §7— §3%race%"
-        hint: "§8Modifie les réglages si besoin, puis démarre l'enregistrement."
-        spacing: "§7Espacement : §f%value% blocs"
-        width: "§7Largeur : §f%value% blocs"
+        header: "§b§lParamètres d'analyse de glace §7— §3%race%"
+        hint: "§8Place-toi à la ligne de départ, regarde vers la piste, règle les options puis démarre l'analyse."
+        spacing: "§7Espacement des checkpoints : §f%value% blocs"
+        width: "§7Largeur estimée du circuit : §f%value% blocs"
         height: "§7Hauteur : §f%value% blocs"
         loopOn: "§7Boucle : §aactivée"
         loopOff: "§7Boucle : §cdésactivée"
+        routeLeft: "§7Préférence aux embranchements : §à gauche"
+        routeRight: "§7Préférence aux embranchements : §à droite"
         edit: "§b[Modifier]"
         toggle: "§b[Basculer]"
-        start: "§a§l[Démarrer l'enregistrement]"
+        start: "§a§l[Démarrer l'analyse]"
       defined: "§aParamètre §f%param% §adéfini à §f%value%§a."
       error:
         noneDefined: "§cAucune configuration en cours.\n§8ℹ Fais §f/checkpoint autotrace start <nomCourse> §8d'abord."
         invalidNumerical: "§cValeur numérique invalide."
-        invalidParam: "§cParamètre invalide. Utilise §fspacing§c, §fwidth§c, §fheight §cou §floop§c."
+        invalidParam: "§cParamètre invalide. Utilise §fspacing§c, §fwidth§c, §fheight§c, §floop §cou §froute§c."
+        invalidRoute: "§cPréférence invalide. Choisis §fleft §cou §fright§c."
 
   #Alternate route (bypass gate) command
   addAlternate:
@@ -213,6 +229,7 @@ race:
   \n§3->§a train leave §8-§7 Quitter la session d'entraînement
   \n§3->§a train restart §8-§7 Redémarrer l'entraînement
   \n§3->§a train ghost §8-§7 Activer/désactiver le fantôme
+  \n§3->§a train manage <course> §8-§7 Gérer les sessions d'entraînement
   \n§3->§a end [nom] §8-§7 Finir la course
   \n§3->§a delete [nom] §8-§7 Supprimer la course
   \n§3->§a setLapCount [nom] <nombre> §8-§7 Définir le nombre de tours
@@ -231,8 +248,50 @@ race:
     notTraining: "§cVous n'êtes actuellement pas dans une session d'entraînement."
     inOfficialRace: "§cVous ne pouvez pas vous entraîner pendant une course officielle."
     noCars: "§cImpossible de démarrer l'entraînement : aucun emplacement de départ défini pour §4%race%§c."
+    disabled: "§cL'entraînement est désactivé pour le circuit §4%race%§c."
     ghostEnabled: "§aFantôme §2activé§a."
     ghostDisabled: "§cFantôme §4désactivé§a."
+    manage_noPrefix:
+      title: "Gestion de l'entraînement — %race%"
+      noSessions: "§7Aucune session d'entraînement active"
+      playerTitle: "Participant à l'entraînement"
+      confirmTitle: "Confirmer la fin de tous les entraînements"
+      enabled: "§aEntraînement activé"
+      disabled: "§cEntraînement désactivé"
+      toggleTraining: "§7Clique pour modifier la disponibilité"
+      enabledNotice: "§aEntraînement activé pour ce circuit."
+      disabledNotice: "§cEntraînement désactivé ; les sessions actives ont été terminées."
+      elapsed: "§7Durée de la session : §f%time%"
+      laps: "§7Tours commencés : §f%laps%"
+      bestLap: "§7Meilleur tour : §f%time%"
+      none: "N/D"
+      visible: "§aVisible pour toi"
+      hidden: "§cMasqué pour toi"
+      clickActions: "§eClique pour gérer ce participant"
+      status:
+        preparing: "§eStatut : compte à rebours"
+        racing: "§aStatut : en course"
+        waitingRestart: "§6Statut : en attente de redémarrage"
+        waiting: "§7Statut : en attente de départ"
+      previous: "§ePage précédente"
+      next: "§ePage suivante"
+      page: "§7Page §f%page%§7/§f%pages%"
+      close: "§cRetour / fermer"
+      back: "§eRetour aux participants"
+      endAll: "§cTerminer tous les entraînements"
+      sessionCount: "§7Sessions actives : §f%count%"
+      confirmEndAll: "§cTerminer toutes les sessions de ce circuit ?"
+      confirm: "§aConfirmer"
+      cancel: "§cAnnuler"
+      show: "§aAfficher cette session pour toi"
+      hide: "§eMasquer cette session pour toi"
+      endPlayer: "§cTerminer l'entraînement du participant"
+      endPlayerLore: "§7Termine uniquement la session de ce participant."
+      sessionEnded: "§cCette session d'entraînement est déjà terminée."
+      cannotToggleSelf: "§cTu ne peux pas modifier la visibilité de ta propre session."
+      playerEnded: "§aSession d'entraînement terminée."
+      allEnded: "§a§f%count% §asession(s) d'entraînement terminée(s)."
+      decoration: " "
     actionBar:
       withGhost: "§bTour §3%currentLap% §8| §bTemps : §3%time% §8| %delta% §8(§7Record : §f%pb%§8)"
       noGhost: "§bTour §3%currentLap% §8| §bTemps : §3%time% §8| §7Record : %pb%"

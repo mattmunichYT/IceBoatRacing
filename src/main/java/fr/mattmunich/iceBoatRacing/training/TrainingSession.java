@@ -37,6 +37,7 @@ public class TrainingSession {
     private final StatsManager statsManager;
     private final GhostManager ghostManager;
     private final Scoreboard trainingScoreboard;
+    private final long createdAt = System.currentTimeMillis();
 
     private Boat boat;
     private final Location startLocation;
@@ -241,7 +242,16 @@ public class TrainingSession {
             return;
         }
 
-        // 2. Lap completion
+        completeLap(now, true);
+    }
+
+    /** Completes a single point-to-point training run at its far-end finish checkpoint. */
+    public void crossPointToPointFinish(long now) {
+        if (!started || lapCount == 0) return;
+        completeLap(now, false);
+    }
+
+    private void completeLap(long now, boolean continueTraining) {
         long lapDuration = now - lapTime;
         if (lapDuration <= 0) return;
 
@@ -298,15 +308,29 @@ public class TrainingSession {
             player.playSound(Sound.sound(Key.key("minecraft:entity.experience_orb.pickup"), Sound.Source.NEUTRAL, 1.0f, 1.0f));
         }
 
-        // Advance to next lap
-        lapCount++;
-        lapTime = now;
-        checkpointIndex = RaceListener.firstCheckpointId(race);
-        from = null;
-        lastMatchedGhostIndex = 0;
-
-        startNewLapRecording();
-        restartGhostReplay();
+        if (continueTraining) {
+            // Advance to next lap.
+            lapCount++;
+            lapTime = now;
+            checkpointIndex = RaceListener.firstCheckpointId(race);
+            from = null;
+            lastMatchedGhostIndex = 0;
+            startNewLapRecording();
+            restartGhostReplay();
+        } else {
+            // Keep the session available for /training restart, but stop recording this run.
+            started = false;
+            preparing = false;
+            lapTime = 0L;
+            checkpointIndex = 0;
+            from = null;
+            lastMatchedGhostIndex = 0;
+            currentRecorder = null;
+            if (ghostReplay != null) {
+                ghostReplay.cleanup();
+                ghostReplay = null;
+            }
+        }
     }
 
     /**
@@ -397,8 +421,12 @@ public class TrainingSession {
     }
 
     public void restartGhostReplay() {
-        if (ghostEnabled && ghostReplay != null) {
-            ghostReplay.reset();
+        if (ghostEnabled && ghostTrajectory != null) {
+            if (ghostReplay == null) {
+                ghostReplay = new GhostReplay(main, player, race.getWorld(), ghostTrajectory);
+            } else {
+                ghostReplay.reset();
+            }
         }
     }
 
@@ -458,6 +486,7 @@ public class TrainingSession {
     public GhostReplay getGhostReplay() { return ghostReplay; }
     public boolean isGhostEnabled() { return ghostEnabled; }
     public Scoreboard getTrainingScoreboard() { return trainingScoreboard; }
+    public long getCreatedAt() { return createdAt; }
 
     @Nullable
     public Boat getGhostBoat() {

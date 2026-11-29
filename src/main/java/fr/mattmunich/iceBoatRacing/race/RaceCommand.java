@@ -14,6 +14,7 @@ import fr.mattmunich.iceBoatRacing.Result;
 import fr.mattmunich.iceBoatRacing.stats.StatsCommand;
 import fr.mattmunich.iceBoatRacing.stats.StatsManager;
 import fr.mattmunich.iceBoatRacing.training.TrainingCommand;
+import fr.mattmunich.iceBoatRacing.training.TrainingManagementGui;
 import fr.mattmunich.iceBoatRacing.training.TrainingManager;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -73,10 +74,16 @@ public class RaceCommand {
     }
 
     public RaceCommand(RaceManager raceManager, RaceCreator raceCreator, StatsManager statsManager, TrainingManager trainingManager) {
+        this(raceManager, raceCreator, statsManager, trainingManager, null);
+    }
+
+    public RaceCommand(RaceManager raceManager, RaceCreator raceCreator, StatsManager statsManager,
+                       TrainingManager trainingManager, TrainingManagementGui managementGui) {
         this.raceManager = raceManager;
         this.raceCreator = raceCreator;
         this.statsCommand = statsManager != null ? new StatsCommand(statsManager, raceManager) : null;
-        this.trainingCommand = trainingManager != null ? new TrainingCommand(trainingManager, raceManager) : null;
+        this.trainingCommand = trainingManager != null
+                ? new TrainingCommand(trainingManager, raceManager, managementGui) : null;
     }
 
     // ------------------------------------------------------------------
@@ -99,7 +106,8 @@ public class RaceCommand {
 
     public LiteralCommandNode<CommandSourceStack> build() {
         var builder = Commands.literal("race")
-                .requires(perm(PERM_BASE, PERM_START, PERM_END, PERM_DELETE, PERM_MODIFY, PERM_LEAVE, TrainingCommand.PERMISSION_TRAIN))
+                .requires(perm(PERM_BASE, PERM_START, PERM_END, PERM_DELETE, PERM_MODIFY, PERM_LEAVE,
+                        TrainingCommand.PERMISSION_TRAIN, TrainingCommand.PERMISSION_MANAGE))
                 .executes(ctx -> help(ctx, "race.help"))
                 .then(raceAction("start", PERM_START, this::start))
                 .then(raceAction("prepare", PERM_START, (sender, race) -> race.togglePrepare(sender)))

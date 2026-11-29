@@ -73,6 +73,7 @@ public class RaceManager {
         race.setLapCount(lapCount);
         race.setRequiredPitStops(config.getInt("requiredPitStops", 0));
         race.setStartRotation((float) config.getDouble("startRotation", 0));
+        race.setTrainingEnabled(config.getBoolean("training.enabled", true));
 
         if (!config.getBoolean("lights.enabled", false)
                 || !config.isConfigurationSection("lights.from")
@@ -264,6 +265,7 @@ public class RaceManager {
         config.set("lapCount", race.getLapCount());
         config.set("startRotation", race.getStartRotation());
         config.set("requiredPitStops", race.getRequiredPitStops());
+        config.set("training.enabled", race.isTrainingEnabled());
         config.set("lights.enabled", false);
 
         try {
